@@ -1,0 +1,61 @@
+name: Supabase Free-tier keepalive
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: supabase-free-tier-keepalive
+  cancel-in-progress: false
+
+jobs:
+  keepalive:
+    name: Read-only Supabase database ping
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions: {}
+    env:
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - name: Query one publicly enabled provider (read-only)
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          : "${SUPABASE_URL:?Missing repository variable SUPABASE_URL}"
+          : "${SUPABASE_PUBLISHABLE_KEY:?Missing repository variable SUPABASE_PUBLISHABLE_KEY}"
+
+          base_url="${SUPABASE_URL%/}"
+          endpoint="${base_url}/rest/v1/providers?select=enabled&limit=1"
+
+          for attempt in 1 2 3; do
+            response_file="$(mktemp)"
+            http_code=""
+            if http_code="$(curl \
+              --silent --show-error \
+              --connect-timeout 10 \
+              --max-time 30 \
+              --output "$response_file" \
+              --write-out '%{http_code}' \
+              --header "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \
+              --header "Authorization: Bearer ${SUPABASE_PUBLISHABLE_KEY}" \
+              --header "Accept: application/json" \
+              "$endpoint")" && [[ "$http_code" == "200" ]]; then
+              rm -f "$response_file"
+              echo "Supabase read-only keepalive succeeded (HTTP 200)."
+              exit 0
+            fi
+
+            rm -f "$response_file"
+            echo "Keepalive attempt ${attempt}/3 failed (HTTP ${http_code:-no response})." >&2
+            if [[ "$attempt" -lt 3 ]]; then
+              sleep 10
+            fi
+          done
+
+          echo "::error::Supabase keepalive failed after 3 attempts." 
+          exit 1
