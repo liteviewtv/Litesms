@@ -3,8 +3,6 @@ name: Supabase Free-tier keepalive
 on:
   schedule:
     - cron: "17 5 * * *"
-    - cron: "17 13 * * *"
-    - cron: "17 21 * * *"
   workflow_dispatch:
 
 permissions: {}
