@@ -11,7 +11,7 @@ export function ensureExchangeRateCard(root) {
   card.className = 'card';
   card.innerHTML = `
     <strong>Pricing Settings</strong>
-    <div class="muted" style="margin-top:4px">These settings apply only to new 5SIM retail-price calculations. Existing orders keep their stored pricing.</div>
+    <div class="muted" style="margin-top:4px">These shared settings apply to new Server 1 (5SIM) and Server 2 (Bee-SMS) retail-price calculations. Existing orders keep their stored pricing.</div>
     <div style="margin-top:12px">
       <label style="display:block;font-weight:700">USD → NGN Exchange Rate</label>
       <input class="input" type="number" min="0.01" step="0.01" inputmode="decimal" data-fx-input placeholder="Loading…" aria-label="Platform USD to NGN exchange rate">
@@ -195,6 +195,9 @@ export function ensureProviderBalancesCard(root) {
     <div class="row"><span>Last Deposit</span><b data-fivesim-last-deposit>Checking…</b></div>
     <div class="row"><span>Total Invested</span><b data-fivesim-total-invested>Checking…</b></div>
     <div class="muted" data-fivesim-status style="margin-top:6px"></div>
+    <div style="margin-top:16px;padding-top:12px;border-top:1px solid #e2e8f0"><b>Bee-SMS (Server 2)</b></div>
+    <div class="row"><span>Current Balance</span><b data-beesms-balance>Checking…</b></div>
+    <div class="muted" data-beesms-status style="margin-top:6px"></div>
     <div style="margin-top:16px;padding-top:12px;border-top:1px solid #e2e8f0"><b>FigiPanel</b></div>
     <div class="row"><span>Current Balance</span><b data-figipanel-balance>Checking…</b></div>
     <div class="muted" data-figipanel-status style="margin-top:6px"></div>
@@ -208,6 +211,8 @@ export function ensureProviderBalancesCard(root) {
   const lastDepositEl = card.querySelector('[data-fivesim-last-deposit]');
   const totalInvestedEl = card.querySelector('[data-fivesim-total-invested]');
   const fiveStatus = card.querySelector('[data-fivesim-status]');
+  const beeBalanceEl = card.querySelector('[data-beesms-balance]');
+  const beeStatus = card.querySelector('[data-beesms-status]');
   const figiBalanceEl = card.querySelector('[data-figipanel-balance]');
   const figiStatus = card.querySelector('[data-figipanel-status]');
   const bulkBalanceEl = card.querySelector('[data-bulkacc-balance]');
@@ -233,6 +238,7 @@ export function ensureProviderBalancesCard(root) {
       if (provider.error || provider.data?.error) throw new Error(provider.data?.error || provider.error?.message || 'Unable to load provider balances');
       const providers = provider.data?.providers || {};
       setProvider(fiveBalanceEl, fiveStatus, providers['5sim'], '5SIM');
+      setProvider(beeBalanceEl, beeStatus, providers['bee-sms'], 'Bee-SMS');
       setProvider(figiBalanceEl, figiStatus, providers.figipanel, 'FigiPanel');
       setProvider(bulkBalanceEl, bulkStatus, providers.bulkacc, 'BulkAcc');
 
@@ -250,6 +256,8 @@ export function ensureProviderBalancesCard(root) {
       if (e?.message === 'Admin access required') { card.remove(); return; }
       fiveStatus.textContent = e?.message || 'Unable to load provider balances';
       fiveStatus.style.color = '#b91c1c';
+      beeStatus.textContent = e?.message || 'Unable to load provider balances';
+      beeStatus.style.color = '#b91c1c';
       figiStatus.textContent = e?.message || 'Unable to load provider balances';
       figiStatus.style.color = '#b91c1c';
       bulkStatus.textContent = e?.message || 'Unable to load provider balances';
